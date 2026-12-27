@@ -2,7 +2,8 @@
   'use strict';
 
   const SUPABASE_URL = 'https://fjxfzskhnmfixztsnuir.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_5PZo75MQBjWdtCNNWZpZzA_qnbO-rdO';
+  const SUPABASE_ANON_KEY =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqeGZ6c2tobm1maXh6dHNudWlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNDI0NDMsImV4cCI6MjExMzkxODQ0M30.OPwkzvBSEWsymYgb5f4UHQ-7FFFG7-keZpUsGyFKyIA';
   const SETTINGS_ROW_ID = 'default';
 
   const STORAGE_KEY = 'nabung_berdua_state_v1';
@@ -32,7 +33,14 @@
       typeof window.supabase.createClient === 'function'
     ) {
       try {
-        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          global: {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        });
       } catch (err) {
         console.error('[NabungStorage] Gagal inisialisasi Supabase client:', err);
         return null;
