@@ -23,6 +23,7 @@
   const partner2Input = document.getElementById('partner2-input');
   const targetInput = document.getElementById('target-input');
   const settingsError = document.getElementById('settings-error');
+  const saveSettingsBtn = document.getElementById('save-settings-btn');
 
   const totalSavedEl = document.getElementById('total-saved');
   const goalBadgeEl = document.getElementById('goal-badge');
@@ -251,6 +252,8 @@
       return;
     }
 
+    saveSettingsBtn.disabled = true;
+    saveSettingsBtn.textContent = 'Menyimpan...';
     try {
       state = await Storage.saveSettings({
         partner1Name: p1,
@@ -259,9 +262,17 @@
       });
       renderAll();
       closeSettings();
-      showToast('Pengaturan pasangan & target berhasil disimpan.');
-    } catch {
+      if (typeof Storage.getStatus === 'function' && Storage.getStatus() === 'online') {
+        showToast('Pengaturan pasangan & target tersimpan ke Supabase.');
+      } else {
+        showToast('Pengaturan disimpan lokal (gagal/offline ke Supabase, cek console).');
+      }
+    } catch (err) {
+      console.error('[NabungBerdua] Error saat menyimpan pengaturan:', err);
       showToast('Gagal menyimpan pengaturan.');
+    } finally {
+      saveSettingsBtn.disabled = false;
+      saveSettingsBtn.textContent = 'Simpan Pengaturan';
     }
   });
 

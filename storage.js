@@ -33,10 +33,12 @@
     ) {
       try {
         return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      } catch {
+      } catch (err) {
+        console.error('[NabungStorage] Gagal inisialisasi Supabase client:', err);
         return null;
       }
     }
+    console.error('[NabungStorage] SDK Supabase JS belum termuat (window.supabase tidak ditemukan).');
     return null;
   }
 
@@ -287,6 +289,40 @@
     });
   }
 
+  async function upsertRemoteSettings({ partner1Name, partner2Name, targetAmount }) {
+    const payload = {
+      partner1_name: partner1Name,
+      partner2_name: partner2Name,
+      target_amount: targetAmount,
+      updated_at: new Date().toISOString()
+    };
+
+    // Coba UPDATE baris id = 'default' terlebih dahulu, lalu UPSERT jika baris belum ada
+    const { data: updatedRows, error: updateErr } = await supabaseClient
+      .from('settings')
+      .update(payload)
+      .eq('id', SETTINGS_ROW_ID)
+      .select('id, partner1_name, partner2_name, target_amount');
+
+    if (updateErr) throw updateErr;
+
+    if (Array.isArray(updatedRows) && updatedRows.length > 0) {
+      return updatedRows[0];
+    }
+
+    const { data: upsertedRow, error: upsertErr } = await supabaseClient
+      .from('settings')
+      .upsert(
+        { id: SETTINGS_ROW_ID, ...payload },
+        { onConflict: 'id' }
+      )
+      .select('id, partner1_name, partner2_name, target_amount')
+      .single();
+
+    if (upsertErr) throw upsertErr;
+    return upsertedRow;
+  }
+
   async function flushPendingQueue() {
     if (!supabaseClient || !isNavigatorOnline()) return false;
     if (flushPromise) return flushPromise;
@@ -299,20 +335,13 @@
       while (remaining.length > 0) {
         const item = remaining[0];
         if (item.op === 'saveSettings') {
-          const { error } = await supabaseClient.from('settings').upsert({
-            id: SETTINGS_ROW_ID,
-            partner1_name: item.payload.partner1Name,
-            partner2_name: item.payload.partner2Name,
-            target_amount: item.payload.targetAmount,
-            updated_at: new Date().toISOString()
-          });
-          if (error) throw error;
+          await upsertRemoteSettings(item.payload);
         } else if (item.op === 'addTransaction') {
           const tx = normalizeTransaction(item.payload);
           if (tx) {
             const { error } = await supabaseClient
               .from('transactions')
-              .upsert(mapTxToRow(tx));
+              .upsert(mapTxToRow(tx), { onConflict: 'id' });
             if (error) throw error;
           }
         } else if (item.op === 'deleteTransaction') {
@@ -328,7 +357,8 @@
       }
       return true;
     })()
-      .catch(() => {
+      .catch((err) => {
+        console.error('[NabungStorage] Gagal flush antrean offline ke Supabase:', err);
         return false;
       })
       .finally(() => {
@@ -353,18 +383,19 @@
 
     if (remoteTransactions.length === 0 && (hasLocalTx || hasCustomLocalSettings)) {
       if (hasCustomLocalSettings) {
-        await supabaseClient.from('settings').upsert({
-          id: SETTINGS_ROW_ID,
-          partner1_name: local.partner1Name,
-          partner2_name: local.partner2Name,
-          target_amount: local.targetAmount,
-          updated_at: new Date().toISOString()
+        await upsertRemoteSettings({
+          partner1Name: local.partner1Name,
+          partner2Name: local.partner2Name,
+          targetAmount: local.targetAmount
         });
       }
 
       if (hasLocalTx) {
         const rows = local.transactions.map(mapTxToRow);
-        await supabaseClient.from('transactions').upsert(rows);
+        const { error: txMigErr } = await supabaseClient
+          .from('transactions')
+          .upsert(rows, { onConflict: 'id' });
+        if (txMigErr) throw txMigErr;
       }
 
       localStorage.setItem(MIGRATED_FLAG_KEY, '1');
@@ -437,15 +468,11 @@
     // Pastikan baris default di tabel settings tersedia
     if (!settingsRow) {
       const local = readLocalState();
-      const seedPayload = {
-        id: SETTINGS_ROW_ID,
-        partner1_name: local.partner1Name,
-        partner2_name: local.partner2Name,
-        target_amount: local.targetAmount,
-        updated_at: new Date().toISOString()
-      };
-      await supabaseClient.from('settings').upsert(seedPayload);
-      settingsRow = seedPayload;
+      settingsRow = await upsertRemoteSettings({
+        partner1Name: local.partner1Name,
+        partner2Name: local.partner2Name,
+        targetAmount: local.targetAmount
+      });
     }
 
     const remoteState = normalizeState({
@@ -466,7 +493,10 @@
   async function getState() {
     try {
       return await fetchRemoteState();
-    } catch {
+    } catch (err) {
+      if (err && err.message !== 'Offline') {
+        console.error('[NabungStorage] Gagal memuat data dari Supabase, beralih ke localStorage:', err);
+      }
       setStatus('offline');
       return cloneState(readLocalState());
     }
@@ -490,19 +520,21 @@
 
     if (supabaseClient && isNavigatorOnline()) {
       try {
-        const { error } = await supabaseClient.from('settings').upsert({
-          id: SETTINGS_ROW_ID,
-          partner1_name: next.partner1Name,
-          partner2_name: next.partner2Name,
-          target_amount: next.targetAmount,
-          updated_at: new Date().toISOString()
+        const savedRow = await upsertRemoteSettings(settingsPayload);
+        const syncedState = normalizeState({
+          ...next,
+          partner1Name: savedRow?.partner1_name ?? next.partner1Name,
+          partner2Name: savedRow?.partner2_name ?? next.partner2Name,
+          targetAmount: Number(savedRow?.target_amount ?? next.targetAmount)
         });
-        if (error) throw error;
+        writeLocalState(syncedState);
         setStatus('online');
-        return cloneState(next);
-      } catch {
-        // Fallback to pending queue below
+        return cloneState(syncedState);
+      } catch (err) {
+        console.error('[NabungStorage] Gagal menyimpan pengaturan ke Supabase (id = default):', err);
       }
+    } else if (!supabaseClient) {
+      console.error('[NabungStorage] saveSettings tidak terkirim ke Supabase karena supabaseClient null.');
     }
 
     enqueuePendingOp({ op: 'saveSettings', payload: settingsPayload });
@@ -554,8 +586,8 @@
           state: cloneState(current),
           transaction: { ...newTx }
         };
-      } catch {
-        // Fallback to pending queue below
+      } catch (err) {
+        console.error('[NabungStorage] Gagal menambah transaksi ke Supabase:', err);
       }
     }
 
@@ -590,8 +622,8 @@
           removed: { ...removed },
           index
         };
-      } catch {
-        // Fallback to pending queue below
+      } catch (err) {
+        console.error('[NabungStorage] Gagal menghapus transaksi di Supabase:', err);
       }
     }
 
@@ -627,8 +659,8 @@
         if (error) throw error;
         setStatus('online');
         return cloneState(current);
-      } catch {
-        // Fallback to pending queue below
+      } catch (err) {
+        console.error('[NabungStorage] Gagal memulihkan transaksi ke Supabase:', err);
       }
     }
 

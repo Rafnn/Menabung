@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nabung-berdua-v4';
+const CACHE_NAME = 'nabung-berdua-v5';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -38,20 +38,24 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  if (request.mode === 'navigate') {
+  // Network-first for HTML navigation & same-origin app files so updates apply immediately
+  if (request.mode === 'navigate' || url.origin === self.location.origin) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
     );
     return;
   }
 
-  if (url.origin === self.location.origin || url.hostname.includes('cdn.jsdelivr.net')) {
+  // Cache-first with background refresh for CDN assets (Bootstrap, Supabase SDK)
+  if (url.hostname.includes('cdn.jsdelivr.net')) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkFetch = fetch(request)
