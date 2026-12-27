@@ -15,6 +15,7 @@
   let toastTimer = null;
 
   // DOM Elements
+  const exportPdfBtn = document.getElementById('export-pdf-btn');
   const toggleSettingsBtn = document.getElementById('toggle-settings-btn');
   const closeSettingsBtn = document.getElementById('close-settings-btn');
   const settingsPanel = document.getElementById('settings-panel');
@@ -818,6 +819,164 @@
   function renderAll() {
     renderSummary();
     renderHistory();
+  }
+
+  // Export PDF
+  function exportToPDF() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast('Library PDF belum termuat. Coba refresh halaman.');
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const stats = computeStats();
+    const today = new Date();
+    const printedAt = new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(today);
+
+    // Header Hijau
+    doc.setFillColor(59, 140, 120);
+    doc.rect(0, 0, 210, 32, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text('Laporan Tabungan & Pengeluaran Berdua', 14, 15);
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    doc.text(`${state.partner1Name} & ${state.partner2Name}  |  Dicetak: ${printedAt}`, 14, 24);
+
+    // Ringkasan Utama
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('1. Ringkasan Saldo', 14, 43);
+
+    doc.autoTable({
+      startY: 47,
+      theme: 'grid',
+      headStyles: { fillColor: [241, 245, 249], textColor: [30, 41, 59], fontStyle: 'bold' },
+      styles: { fontSize: 10, cellPadding: 3.5 },
+      head: [['Keterangan', 'Nilai']],
+      body: [
+        ['Saldo Bersih (Setoran - Pengeluaran)', formatRupiah(stats.totalSaved)],
+        ['Total Pemasukan (Setoran)', `+ ${formatRupiah(stats.totalIncome)}`],
+        ['Total Pengeluaran', `- ${formatRupiah(stats.totalExpense)}`],
+        ['Target Tabungan', formatRupiah(stats.target)],
+        ['Progress Target', formatPercent(stats.rawProgress)],
+        [
+          stats.totalSaved >= stats.target ? 'Kelebihan dari Target' : 'Sisa Target',
+          stats.totalSaved >= stats.target
+            ? `+ ${formatRupiah(stats.surplus)}`
+            : formatRupiah(stats.remaining)
+        ]
+      ]
+    });
+
+    // Rincian per Orang
+    let nextY = doc.lastAutoTable.finalY + 10;
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('2. Rincian per Orang', 14, nextY);
+
+    doc.autoTable({
+      startY: nextY + 4,
+      theme: 'grid',
+      headStyles: { fillColor: [241, 245, 249], textColor: [30, 41, 59], fontStyle: 'bold' },
+      styles: { fontSize: 9.5, cellPadding: 3.5 },
+      head: [['Nama', 'Setoran', 'Pengeluaran', 'Termasuk Patungan 50%', 'Saldo Bersih']],
+      body: [
+        [
+          state.partner1Name,
+          `+ ${formatRupiah(stats.p1Income)}`,
+          `- ${formatRupiah(stats.p1Expense)}`,
+          formatRupiah(stats.p1SharedShare),
+          formatRupiah(stats.p1Net)
+        ],
+        [
+          state.partner2Name,
+          `+ ${formatRupiah(stats.p2Income)}`,
+          `- ${formatRupiah(stats.p2Expense)}`,
+          formatRupiah(stats.p2SharedShare),
+          formatRupiah(stats.p2Net)
+        ]
+      ]
+    });
+
+    // Riwayat Transaksi
+    nextY = doc.lastAutoTable.finalY + 10;
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text(`3. Riwayat Transaksi (${state.transactions.length})`, 14, nextY);
+
+    const txRows = state.transactions.map((tx) => {
+      const isExpense = Storage.getTxType(tx) === 'expense';
+      const actor =
+        tx.partner === 'shared'
+          ? 'Berdua (50:50)'
+          : tx.partner === 'p1'
+            ? state.partner1Name
+            : state.partner2Name;
+
+      return [
+        formatTxDate(tx),
+        actor,
+        isExpense ? 'Pengeluaran' : 'Setoran',
+        isExpense && tx.category ? tx.category : '-',
+        tx.note || (isExpense ? 'Pengeluaran dana' : 'Setoran tabungan'),
+        `${isExpense ? '-' : '+'} ${formatRupiah(tx.amount)}`
+      ];
+    });
+
+    doc.autoTable({
+      startY: nextY + 4,
+      theme: 'striped',
+      headStyles: { fillColor: [59, 140, 120], textColor: [255, 255, 255], fontStyle: 'bold' },
+      styles: { fontSize: 8.5, cellPadding: 3 },
+      columnStyles: {
+        5: { halign: 'right', fontStyle: 'bold' }
+      },
+      head: [['Tanggal', 'Oleh', 'Jenis', 'Kategori', 'Catatan', 'Nominal']],
+      body: txRows.length ? txRows : [['-', '-', '-', '-', 'Belum ada transaksi', '-']],
+      didParseCell: (data) => {
+        if (data.section === 'body' && data.column.index === 5) {
+          const val = String(data.cell.raw || '');
+          if (val.startsWith('+')) {
+            data.cell.styles.textColor = [22, 163, 74];
+          } else if (val.startsWith('- ')) {
+            data.cell.styles.textColor = [220, 38, 38];
+          }
+        }
+      }
+    });
+
+    // Nomor Halaman
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(
+        `Nabung & Pengeluaran Berdua  ·  Halaman ${i} dari ${pageCount}`,
+        14,
+        290
+      );
+    }
+
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    doc.save(`Laporan-Nabung-Berdua-${yyyy}-${mm}-${dd}.pdf`);
+    showToast('Laporan PDF berhasil di-download!');
+  }
+
+  if (exportPdfBtn) {
+    exportPdfBtn.addEventListener('click', exportToPDF);
   }
 
   function registerServiceWorker() {
