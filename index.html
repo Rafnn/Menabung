@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3b8c78" />
+  <meta name="description" content="Pelacak tabungan, setoran, dan pengeluaran patungan pasangan." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Nabung Berdua" />
+  <title>Nabung &amp; Pengeluaran Berdua</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container app-shell py-3 py-md-4">
+    <!-- Header -->
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="d-flex align-items-center gap-3">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z" />
+            <path d="M2 9v1c0 1.1.9 2 2 2h1" />
+            <path d="M16 11h.01" />
+          </svg>
+        </div>
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="brand-title mb-0">Nabung &amp; Pengeluaran Berdua</h1>
+            <span id="sync-status-badge" class="sync-badge is-connecting" title="Status sinkronisasi data">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="sync-status-text">Menghubungkan...</span>
+            </span>
+          </div>
+          <p class="brand-subtitle mb-0">Pelacak tabungan impian &amp; patungan pasangan</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="toggle-settings-btn"
+        class="btn btn-soft d-inline-flex align-items-center gap-2"
+        aria-expanded="false"
+        aria-controls="settings-panel"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Atur Nama &amp; Target</span>
+      </button>
+    </header>
+
+    <!-- Settings Panel (Collapsible) -->
+    <section id="settings-panel" class="card app-card settings-card mb-4" hidden aria-label="Pengaturan Pasangan dan Target">
+      <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+        <div>
+          <h2 class="card-title mb-1">Pengaturan Pasangan &amp; Target</h2>
+          <p class="card-desc mb-0">Sesuaikan nama panggilan kalian dan target total tabungan.</p>
+        </div>
+        <button type="button" id="close-settings-btn" class="icon-btn" aria-label="Tutup pengaturan" title="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="settings-form" novalidate>
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label for="partner1-input" class="form-label d-inline-flex align-items-center gap-2">
+              <span class="dot dot-p1" aria-hidden="true"></span>
+              <span>Nama Orang 1</span>
+            </label>
+            <input
+              type="text"
+              id="partner1-input"
+              class="form-control app-input"
+              maxlength="28"
+              placeholder="Contoh: Adi"
+              required
+            />
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label for="partner2-input" class="form-label d-inline-flex align-items-center gap-2">
+              <span class="dot dot-p2" aria-hidden="true"></span>
+              <span>Nama Orang 2</span>
+            </label>
+            <input
+              type="text"
+              id="partner2-input"
+              class="form-control app-input"
+              maxlength="28"
+              placeholder="Contoh: Sari"
+              required
+            />
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label for="target-input" class="form-label">Target Total Tabungan</label>
+            <div class="input-group">
+              <span class="input-group-text app-input-prefix">Rp</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="target-input"
+                class="form-control app-input"
+                placeholder="10.000.000"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <p id="settings-error" class="form-error mt-2 mb-0" role="alert" hidden></p>
+
+        <div class="d-flex justify-content-end mt-3">
+          <button type="submit" class="btn btn-app-primary">Simpan Pengaturan</button>
+        </div>
+      </form>
+    </section>
+
+    <main class="d-flex flex-column gap-4">
+      <!-- Main Progress Card -->
+      <section class="card app-card progress-card" aria-label="Saldo Bersih dan Progres Tabungan">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+          <div>
+            <span class="eyebrow">Saldo Bersih (Setoran &minus; Pengeluaran)</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <strong id="total-saved" class="total-amount">Rp 0</strong>
+              <span id="goal-badge" class="badge rounded-pill goal-badge" hidden>Target Tercapai!</span>
+            </div>
+          </div>
+          <div class="progress-percent-box">
+            <span id="progress-percent" class="progress-percent">0%</span>
+            <span class="progress-percent-label">dari target</span>
+          </div>
+        </div>
+
+        <div
+          class="progress progress-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-label="Persentase saldo terhadap target tabungan"
+        >
+          <div id="progress-bar-fill" class="progress-bar progress-fill" style="width: 0%"></div>
+        </div>
+
+        <div class="row g-2 mt-2" aria-label="Ringkasan Pemasukan dan Pengeluaran">
+          <div class="col-12 col-sm-6">
+            <div class="cashflow-item cashflow-income">
+              <span class="cashflow-label">Total Pemasukan (Setoran)</span>
+              <strong id="total-income" class="cashflow-value">+ Rp 0</strong>
+            </div>
+          </div>
+          <div class="col-12 col-sm-6">
+            <div class="cashflow-item cashflow-expense">
+              <span class="cashflow-label">Total Pengeluaran</span>
+              <strong id="total-expense" class="cashflow-value">- Rp 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-meta d-flex justify-content-between gap-3 mt-3 pt-3">
+          <div class="d-flex flex-column">
+            <span class="meta-label">Target Tabungan</span>
+            <strong id="target-display" class="meta-value">Rp 10.000.000</strong>
+          </div>
+          <div class="d-flex flex-column text-end">
+            <span id="remaining-label" class="meta-label">Sisa Target</span>
+            <strong id="remaining-target" class="meta-value">Rp 10.000.000</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Partner & Shared Expense Comparison -->
+      <section class="d-flex flex-column gap-3" aria-label="Perbandingan Setoran dan Pengeluaran">
+        <div class="row g-3">
+          <!-- Orang 1 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card app-card partner-card partner-card-1 h-100">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div id="p1-avatar" class="partner-avatar avatar-1" aria-hidden="true">O1</div>
+                <div class="min-w-0 flex-grow-1">
+                  <h2 id="p1-name" class="partner-name text-truncate mb-0">Orang 1</h2>
+                  <span id="p1-count" class="partner-count">0 setoran</span>
+                </div>
+                <span id="p1-percent" class="badge rounded-pill partner-pill pill-1">0%</span>
+              </div>
+
+              <div class="d-flex align-items-baseline justify-content-between gap-2 mb-2">
+                <span class="partner-amount-label">Saldo Bersih</span>
+                <strong id="p1-amount" class="partner-amount">Rp 0</strong>
+              </div>
+
+              <div class="partner-breakdown pt-2">
+                <div class="breakdown-row">
+                  <span class="breakdown-label">Setoran</span>
+                  <span id="p1-income" class="breakdown-val is-income">+ Rp 0</span>
+                </div>
+                <div class="breakdown-row">
+                  <span class="breakdown-label">Pengeluaran</span>
+                  <span id="p1-expense" class="breakdown-val is-expense">- Rp 0</span>
+                </div>
+                <p id="p1-shared-note" class="shared-subnote mb-0" hidden></p>
+              </div>
+            </article>
+          </div>
+
+          <!-- Orang 2 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <article class="card app-card partner-card partner-card-2 h-100">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div id="p2-avatar" class="partner-avatar avatar-2" aria-hidden="true">O2</div>
+                <div class="min-w-0 flex-grow-1">
+                  <h2 id="p2-name" class="partner-name text-truncate mb-0">Orang 2</h2>
+                  <span id="p2-count" class="partner-count">0 setoran</span>
+                </div>
+                <span id="p2-percent" class="badge rounded-pill partner-pill pill-2">0%</span>
+              </div>
+
+              <div class="d-flex align-items-baseline justify-content-between gap-2 mb-2">
+                <span class="partner-amount-label">Saldo Bersih</span>
+                <strong id="p2-amount" class="partner-amount">Rp 0</strong>
+              </div>
+
+              <div class="partner-breakdown pt-2">
+                <div class="breakdown-row">
+                  <span class="breakdown-label">Setoran</span>
+                  <span id="p2-income" class="breakdown-val is-income">+ Rp 0</span>
+                </div>
+                <div class="breakdown-row">
+                  <span class="breakdown-label">Pengeluaran</span>
+                  <span id="p2-expense" class="breakdown-val is-expense">- Rp 0</span>
+                </div>
+                <p id="p2-shared-note" class="shared-subnote mb-0" hidden></p>
+              </div>
+            </article>
+          </div>
+
+          <!-- Pengeluaran Berdua (Patungan) -->
+          <div class="col-12 col-lg-4">
+            <article class="card app-card partner-card partner-card-shared h-100">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="partner-avatar avatar-shared" aria-hidden="true">50:50</div>
+                <div class="min-w-0 flex-grow-1">
+                  <h2 class="partner-name text-truncate mb-0">Pengeluaran Berdua</h2>
+                  <span id="shared-count" class="partner-count">0 patungan</span>
+                </div>
+                <span class="badge rounded-pill partner-pill pill-shared">Patungan</span>
+              </div>
+
+              <div class="d-flex align-items-baseline justify-content-between gap-2 mb-2">
+                <span class="partner-amount-label">Total Patungan</span>
+                <strong id="shared-amount" class="partner-amount text-expense">- Rp 0</strong>
+              </div>
+
+              <div class="partner-breakdown pt-2">
+                <div class="breakdown-row">
+                  <span id="shared-p1-name" class="breakdown-label">Porsi Orang 1 (50%)</span>
+                  <span id="shared-p1-share" class="breakdown-val is-expense">- Rp 0</span>
+                </div>
+                <div class="breakdown-row">
+                  <span id="shared-p2-name" class="breakdown-label">Porsi Orang 2 (50%)</span>
+                  <span id="shared-p2-share" class="breakdown-val is-expense">- Rp 0</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Combined Split Bar -->
+        <div class="card app-card split-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 split-header">
+            <span class="split-title">Porsi Kontribusi Bersih</span>
+            <span id="split-caption" class="split-caption">Belum ada transaksi</span>
+          </div>
+          <div class="split-track" aria-hidden="true">
+            <div id="split-bar-1" class="split-fill split-fill-1" style="width: 50%"></div>
+            <div id="split-bar-2" class="split-fill split-fill-2" style="width: 50%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Action & History Grid -->
+      <div class="row g-4 align-items-start">
+        <!-- Transaction Form -->
+        <div class="col-12 col-lg-5">
+          <section class="card app-card" aria-label="Form Catat Transaksi">
+            <div class="mb-3">
+              <h2 class="card-title mb-1">Catat Transaksi</h2>
+              <p class="card-desc mb-0">Catat setoran tabungan atau pengeluaran pribadi &amp; patungan.</p>
+            </div>
+
+            <form id="deposit-form" class="d-flex flex-column gap-3" novalidate>
+              <!-- Jenis Transaksi -->
+              <div>
+                <span class="form-label d-block">Jenis Transaksi</span>
+                <div class="type-selector" role="radiogroup" aria-label="Pilih jenis transaksi">
+                  <label class="type-option type-option-deposit">
+                    <input type="radio" name="tx-type" value="deposit" checked />
+                    <span class="type-box">
+                      <span class="type-sign" aria-hidden="true">+</span>
+                      <span>Setoran</span>
+                    </span>
+                  </label>
+                  <label class="type-option type-option-expense">
+                    <input type="radio" name="tx-type" value="expense" />
+                    <span class="type-box">
+                      <span class="type-sign" aria-hidden="true">&minus;</span>
+                      <span>Pengeluaran</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Pihak -->
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span id="saver-group-label" class="form-label mb-0">Siapa yang menabung?</span>
+                </div>
+                <div class="saver-selector" role="radiogroup" aria-label="Pilih pihak transaksi">
+                  <label class="saver-option saver-option-1">
+                    <input type="radio" name="saver" value="p1" checked />
+                    <span class="saver-box">
+                      <span class="dot dot-p1" aria-hidden="true"></span>
+                      <span id="saver-p1-label" class="saver-label-text">Orang 1</span>
+                    </span>
+                  </label>
+                  <label class="saver-option saver-option-2">
+                    <input type="radio" name="saver" value="p2" />
+                    <span class="saver-box">
+                      <span class="dot dot-p2" aria-hidden="true"></span>
+                      <span id="saver-p2-label" class="saver-label-text">Orang 2</span>
+                    </span>
+                  </label>
+                  <label id="saver-shared-option" class="saver-option saver-option-shared" title="Pilih jenis Pengeluaran untuk patungan 50:50">
+                    <input type="radio" id="saver-shared-radio" name="saver" value="shared" disabled />
+                    <span class="saver-box">
+                      <span class="dot dot-shared" aria-hidden="true"></span>
+                      <span class="saver-label-text">Berdua (Patungan)</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Nominal -->
+              <div>
+                <label for="amount-input" id="amount-label" class="form-label">Nominal Setoran</label>
+                <div class="input-group amount-input-group">
+                  <span class="input-group-text app-input-prefix">Rp</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    id="amount-input"
+                    class="form-control app-input has-clear"
+                    placeholder="0"
+                    autocomplete="off"
+                    required
+                  />
+                  <button
+                    type="button"
+                    id="clear-amount-btn"
+                    class="clear-input-btn"
+                    aria-label="Hapus nominal"
+                    title="Kosongkan nominal"
+                    hidden
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-2" aria-label="Pilihan nominal cepat">
+                  <button type="button" class="chip-btn" data-amount="50000">+50rb</button>
+                  <button type="button" class="chip-btn" data-amount="100000">+100rb</button>
+                  <button type="button" class="chip-btn" data-amount="250000">+250rb</button>
+                  <button type="button" class="chip-btn" data-amount="500000">+500rb</button>
+                  <button type="button" class="chip-btn" data-amount="1000000">+1jt</button>
+                </div>
+
+                <p id="amount-error" class="form-error mt-2 mb-0" role="alert" hidden></p>
+              </div>
+
+              <!-- Live 50:50 Split Preview -->
+              <div id="split-preview-box" class="split-preview-box" hidden aria-live="polite">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="split-preview-title">Pembagian Patungan Otomatis</span>
+                  <span class="badge rounded-pill split-ratio-badge">50 : 50</span>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <div class="split-preview-item">
+                      <span id="split-preview-p1-name" class="split-preview-name text-truncate">Orang 1</span>
+                      <strong id="split-preview-p1-amount" class="split-preview-val">Rp 0</strong>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <div class="split-preview-item">
+                      <span id="split-preview-p2-name" class="split-preview-name text-truncate">Orang 2</span>
+                      <strong id="split-preview-p2-amount" class="split-preview-val">Rp 0</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kategori Pengeluaran -->
+              <div id="expense-category-group" hidden>
+                <span class="form-label d-block">Kategori Pengeluaran</span>
+                <div class="category-selector" role="radiogroup" aria-label="Pilih kategori pengeluaran">
+                  <label class="cat-option">
+                    <input type="radio" name="tx-category" value="Makan" checked />
+                    <span class="cat-pill">Makan</span>
+                  </label>
+                  <label class="cat-option">
+                    <input type="radio" name="tx-category" value="Jalan-jalan" />
+                    <span class="cat-pill">Jalan-jalan</span>
+                  </label>
+                  <label class="cat-option">
+                    <input type="radio" name="tx-category" value="Tagihan" />
+                    <span class="cat-pill">Tagihan</span>
+                  </label>
+                  <label class="cat-option">
+                    <input type="radio" name="tx-category" value="Belanja" />
+                    <span class="cat-pill">Belanja</span>
+                  </label>
+                  <label class="cat-option">
+                    <input type="radio" name="tx-category" value="Lainnya" />
+                    <span class="cat-pill">Lainnya</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Tanggal & Catatan -->
+              <div class="row g-2">
+                <div class="col-12 col-sm-5">
+                  <label for="date-input" class="form-label">Tanggal Transaksi</label>
+                  <input
+                    type="date"
+                    id="date-input"
+                    class="form-control app-input"
+                    required
+                  />
+                </div>
+                <div class="col-12 col-sm-7">
+                  <label for="note-input" class="form-label">
+                    Catatan <span class="label-optional">(opsional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="note-input"
+                    class="form-control app-input"
+                    maxlength="80"
+                    placeholder="Contoh: Sisa uang jajan, bonus bulanan..."
+                  />
+                </div>
+              </div>
+
+              <button type="submit" id="submit-tx-btn" class="btn btn-app-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+                <svg id="submit-tx-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span id="submit-tx-label">Simpan Setoran</span>
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="col-12 col-lg-7">
+          <section class="card app-card" aria-label="Daftar Riwayat Transaksi">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2">
+                <h2 class="card-title mb-0">Riwayat Transaksi</h2>
+                <span id="history-count" class="count-badge">0</span>
+              </div>
+
+              <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter jenis transaksi">
+                <button type="button" class="filter-pill is-active" data-filter="all">Semua</button>
+                <button type="button" class="filter-pill" data-filter="deposit">Setoran</button>
+                <button type="button" class="filter-pill" data-filter="expense">Pengeluaran</button>
+              </div>
+            </div>
+
+            <div id="empty-history" class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <path d="M6 12h.01M18 12h.01" />
+                </svg>
+              </div>
+              <p id="empty-title" class="empty-title mb-1">Belum ada catatan transaksi</p>
+              <p id="empty-subtitle" class="empty-subtitle mb-0">Mulai catat setoran atau pengeluaran dana melalui form di samping.</p>
+            </div>
+
+            <ul id="transaction-list" class="transaction-list list-unstyled mb-0" aria-live="polite"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="app-toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+    <button type="button" id="toast-undo-btn" class="toast-undo" hidden>Urungkan</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="storage.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
