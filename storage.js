@@ -77,6 +77,9 @@
   }
 
   function normalizeType(type) {
+    if (type && typeof type === 'object') {
+      return type.type === 'expense' ? 'expense' : 'deposit';
+    }
     return type === 'expense' ? 'expense' : 'deposit';
   }
 
